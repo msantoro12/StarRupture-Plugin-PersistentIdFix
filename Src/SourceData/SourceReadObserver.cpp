@@ -265,8 +265,8 @@ namespace
         if (saveSubsystem == nullptr)
             return false;
 
-        // UCrSaveSubsystem::SaveData comes from the version map;
-        // FCrSaveGameData::ItemData is its first member.
+        // UCrSaveSubsystem::SaveData and FCrSaveGameData::ItemData both come
+        // from the version map.
         //
         // PostLoadGameFile assigns the incoming FCrSaveGameData into
         // this retained field before OnPreLoadMap begins the map
@@ -278,7 +278,13 @@ namespace
         if (saveData == nullptr)
             return false;
 
-        const auto& itemData = saveData->ItemData;
+        const auto* itemDataAt =
+            PersistentIdFields::LoadedItemData.In(saveData);
+
+        if (itemDataAt == nullptr)
+            return false;
+
+        const auto& itemData = *itemDataAt;
 
         const std::int32_t live = itemData.Num();
         const std::int32_t allocated = itemData.NumAllocated();

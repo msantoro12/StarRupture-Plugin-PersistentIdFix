@@ -33,6 +33,7 @@ namespace PersistentIdFields
     // the file it loaded (read when the map loads, before the sections are walked).
     inline auto SavedMaxId  = PERSISTENTIDFIX_FIELD(FCrMassSaveData, MaxPersistentID);
     inline auto LoadedSave  = PERSISTENTIDFIX_FIELD(UCrSaveSubsystem, SaveData);
+    inline auto LoadedItemData = PERSISTENTIDFIX_FIELD(FCrSaveGameData, ItemData);
 
     // A persistent id is held by value, so its size is checked on the running build.
     inline auto PersistentIdSize  = SR_SIZE_CHECK(FCrMassPersistentEntityID);
@@ -169,7 +170,7 @@ namespace PersistentIdFields
     inline PluginMap::Feature Fix{ "persistentidfix", "Persistent id reuse",
         KeysOf("UCrSaveSubsystem::GetSaveData", "UCrSaveSubsystem::OnPreLoadMap",
             "UCrMassPersistentIDSubsystem::SetIDHandlePair", "UCrMassPersistentIDSubsystem::GetOrAddIDForHandle",
-            IdHandleMap, HandleIdMap, MaxId, SavedMaxId, LoadedSave, PersistentIdSize, PersistentIdValue, CachedHandle,
+            IdHandleMap, HandleIdMap, MaxId, SavedMaxId, LoadedSave, LoadedItemData, PersistentIdSize, PersistentIdValue, CachedHandle,
             SaveRows::CustomNamesSize, SaveRows::CustomNames, SaveRows::AntennaSize, SaveRows::Antennas,
             SaveRows::ZiplineReplicatorSize, SaveRows::ZiplinesActivity,
             SaveRows::ZiplineSize, SaveRows::ZiplineConnections,
@@ -229,7 +230,7 @@ namespace PersistentIdFields
     inline bool Resolve(IPluginSelf* self, IPluginHookScanner* scanner)
     {
         bool all = PluginMap::ResolveFields(scanner, self,
-            IdHandleMap, HandleIdMap, MaxId, SavedMaxId, LoadedSave, PersistentIdSize, PersistentIdValue, CachedHandle,
+            IdHandleMap, HandleIdMap, MaxId, SavedMaxId, LoadedSave, LoadedItemData, PersistentIdSize, PersistentIdValue, CachedHandle,
             SaveRows::CustomNamesSize, SaveRows::CustomNames, SaveRows::AntennaSize, SaveRows::Antennas,
             SaveRows::ZiplineReplicatorSize, SaveRows::ZiplinesActivity,
             SaveRows::ZiplineSize, SaveRows::ZiplineConnections,

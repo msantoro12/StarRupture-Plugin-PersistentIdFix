@@ -587,8 +587,8 @@ namespace
         {
             const auto& f =
                 *reinterpret_cast<const FAuSplineConnectionFragment*>(memory);
-            return EmitNumeric(staged, f.StartEntity.ID) &&
-                EmitNumeric(staged, f.EndEntity.ID);
+            return EmitNumeric(staged, PersistentIdFields::IdOf(f.StartEntity)) &&
+                EmitNumeric(staged, PersistentIdFields::IdOf(f.EndEntity));
         }
 
         if (name == "ScriptStruct Chimera.CrBuildingInfectionFragment")
@@ -600,13 +600,13 @@ namespace
                     f.StandaloneInfectionEntities,
                     [&](const FCrMassPersistentEntityID& value)
                     {
-                        return EmitNumeric(staged, value.ID);
+                        return EmitNumeric(staged, PersistentIdFields::IdOf(value));
                     }))
             {
                 return false;
             }
 
-            return EmitNumeric(staged, f.InfectionEntityHandle.ID);
+            return EmitNumeric(staged, PersistentIdFields::IdOf(f.InfectionEntityHandle));
         }
 
         if (name == "ScriptStruct Chimera.CrHeaterCoolerFragment")
@@ -618,7 +618,7 @@ namespace
                 f.Connections,
                 [&](const FCrHeaterCoolerConnectionData& value)
                 {
-                    return EmitNumeric(staged, value.Entity.ID);
+                    return EmitNumeric(staged, PersistentIdFields::IdOf(value.Entity));
                 });
         }
 
@@ -627,9 +627,9 @@ namespace
             const auto& f =
                 *reinterpret_cast<const FCrLogisticsAgentFragment*>(memory);
 
-            if (!EmitNumeric(staged, f.RequestUId.ID) ||
-                !EmitNumeric(staged, f.CurrentMovementStart.ID) ||
-                !EmitNumeric(staged, f.CurrentMovementTarget.ID))
+            if (!EmitNumeric(staged, PersistentIdFields::IdOf(f.RequestUId)) ||
+                !EmitNumeric(staged, PersistentIdFields::IdOf(f.CurrentMovementStart)) ||
+                !EmitNumeric(staged, PersistentIdFields::IdOf(f.CurrentMovementTarget)))
             {
                 return false;
             }
@@ -706,7 +706,7 @@ namespace
                     f.Requests,
                     [&](const FCrMassPersistentEntityID& value)
                     {
-                        return EmitNumeric(staged, value.ID);
+                        return EmitNumeric(staged, PersistentIdFields::IdOf(value));
                     }))
             {
                 return false;
@@ -716,8 +716,8 @@ namespace
                 f.PendingRequests,
                 [&](const FCrLogisticsRequestData& request)
                 {
-                    if (!EmitNumeric(staged, request.UId.ID) ||
-                        !EmitNumeric(staged, request.RequesterEntity.ID))
+                    if (!EmitNumeric(staged, PersistentIdFields::IdOf(request.UId)) ||
+                        !EmitNumeric(staged, PersistentIdFields::IdOf(request.RequesterEntity)))
                     {
                         return false;
                     }
@@ -726,9 +726,9 @@ namespace
                         request.RuntimeData,
                         [&](const FCrLogisticsRequestRuntimeData& runtime)
                         {
-                            return EmitNumeric(staged, runtime.AgentEntity.ID) &&
-                                EmitNumeric(staged, runtime.ItemSource.ID) &&
-                                EmitNumeric(staged, runtime.ItemDestination.ID);
+                            return EmitNumeric(staged, PersistentIdFields::IdOf(runtime.AgentEntity)) &&
+                                EmitNumeric(staged, PersistentIdFields::IdOf(runtime.ItemSource)) &&
+                                EmitNumeric(staged, PersistentIdFields::IdOf(runtime.ItemDestination));
                         });
                 });
         }
@@ -757,7 +757,7 @@ namespace
                 {
                     return EmitNumeric(
                         staged,
-                        value.SocketPairInvisibleConnector.ID);
+                        PersistentIdFields::IdOf(value.SocketPairInvisibleConnector));
                 });
         }
 
@@ -803,7 +803,7 @@ namespace
         {
             const auto& f =
                 *reinterpret_cast<const FCrMassBuildingBaseCoreFragment*>(memory);
-            return EmitNumeric(staged, f.DeconstructionTimerInstigator.ID);
+            return EmitNumeric(staged, PersistentIdFields::IdOf(f.DeconstructionTimerInstigator));
         }
 
         if (name == "ScriptStruct Chimera.CrMassTemperatureFragment")
@@ -815,7 +815,7 @@ namespace
                 f.Modifiers.Modifiers,
                 [&](const auto& pair)
                 {
-                    return EmitNumeric(staged, pair.Key().ID);
+                    return EmitNumeric(staged, PersistentIdFields::IdOf(pair.Key()));
                 });
         }
 
@@ -823,7 +823,7 @@ namespace
         {
             const auto& f =
                 *reinterpret_cast<const FCrStandaloneInfectionFragment*>(memory);
-            return EmitNumeric(staged, f.InfectedBuilding.ID);
+            return EmitNumeric(staged, PersistentIdFields::IdOf(f.InfectedBuilding));
         }
 
         return false;
@@ -928,7 +928,7 @@ namespace
                     mass.Entities,
                     [&](const auto& pair)
                     {
-                        return EmitNumeric(staged, pair.Key().ID);
+                        return EmitNumeric(staged, PersistentIdFields::IdOf(pair.Key()));
                     },
                     &g_identityContainerFailures))
             {
@@ -1005,7 +1005,7 @@ namespace
             {
                 return EmitMassRemainder(
                     staged,
-                    value.ID,
+                    PersistentIdFields::IdOf(value),
                     domainCount);
             },
             &g_massRemainderContainerFailures);
@@ -1025,7 +1025,7 @@ namespace
                 {
                     return EmitMassRemainder(
                             staged,
-                            pair.Key().ID,
+                            PersistentIdFields::IdOf(pair.Key()),
                             counts.stability) &&
                         CollectMassPidArray(
                             pair.Value().Values,
@@ -1039,13 +1039,13 @@ namespace
                 {
                     return EmitMassRemainder(
                         staged,
-                        pair.Key().ID,
+                        PersistentIdFields::IdOf(pair.Key()),
                         counts.stability);
                 },
                 &g_massRemainderContainerFailures) ||
             !EmitMassRemainder(
                 staged,
-                graph.GroundNode.ID,
+                PersistentIdFields::IdOf(graph.GroundNode),
                 counts.stability))
         {
             return false;
@@ -1059,7 +1059,7 @@ namespace
 
                     if (!EmitMassRemainder(
                             staged,
-                            pair.Key().ID,
+                            PersistentIdFields::IdOf(pair.Key()),
                             counts.stability) ||
                         !CollectMassPidArray(
                             value.Ramps,
@@ -1098,7 +1098,7 @@ namespace
                     {
                         return EmitMassRemainder(
                                 staged,
-                                pair.Key().ID,
+                                PersistentIdFields::IdOf(pair.Key()),
                                 counts.stability) &&
                             CollectMassPidArray(
                                 pair.Value().Values,
@@ -1124,11 +1124,11 @@ namespace
 
                     if (!EmitMassRemainder(
                             staged,
-                            pair.Key().UId.ID,
+                            PersistentIdFields::IdOf(pair.Key().UId),
                             counts.electricity) ||
                         !EmitMassRemainder(
                             staged,
-                            node.Handle.ID,
+                            PersistentIdFields::IdOf(node.Handle),
                             counts.electricity))
                     {
                         return false;
@@ -1140,7 +1140,7 @@ namespace
                         {
                             return EmitMassRemainder(
                                     staged,
-                                    neighbour.Neighbour.ID,
+                                    PersistentIdFields::IdOf(neighbour.Neighbour),
                                     counts.electricity) &&
                                 CollectMassPidArray(
                                     neighbour.Connectors,
@@ -1176,15 +1176,15 @@ namespace
                     const auto& value = pair.Value();
                     return EmitMassRemainder(
                             staged,
-                            pair.Key().ID,
+                            PersistentIdFields::IdOf(pair.Key()),
                             counts.electricity) &&
                         EmitMassRemainder(
                             staged,
-                            value.Node1.ID,
+                            PersistentIdFields::IdOf(value.Node1),
                             counts.electricity) &&
                         EmitMassRemainder(
                             staged,
-                            value.Node2.ID,
+                            PersistentIdFields::IdOf(value.Node2),
                             counts.electricity);
                 },
                 &g_massRemainderContainerFailures))
@@ -1202,15 +1202,15 @@ namespace
 
                     if (!EmitMassRemainder(
                             staged,
-                            pair.Key().ID,
+                            PersistentIdFields::IdOf(pair.Key()),
                             counts.logistics) ||
                         !EmitMassRemainder(
                             staged,
-                            request.UId.ID,
+                            PersistentIdFields::IdOf(request.UId),
                             counts.logistics) ||
                         !EmitMassRemainder(
                             staged,
-                            request.RequesterEntity.ID,
+                            PersistentIdFields::IdOf(request.RequesterEntity),
                             counts.logistics))
                     {
                         return false;
@@ -1222,15 +1222,15 @@ namespace
                         {
                             return EmitMassRemainder(
                                     staged,
-                                    runtime.AgentEntity.ID,
+                                    PersistentIdFields::IdOf(runtime.AgentEntity),
                                     counts.logistics) &&
                                 EmitMassRemainder(
                                     staged,
-                                    runtime.ItemSource.ID,
+                                    PersistentIdFields::IdOf(runtime.ItemSource),
                                     counts.logistics) &&
                                 EmitMassRemainder(
                                     staged,
-                                    runtime.ItemDestination.ID,
+                                    PersistentIdFields::IdOf(runtime.ItemDestination),
                                     counts.logistics);
                         },
                         &g_massRemainderContainerFailures);
@@ -1242,7 +1242,7 @@ namespace
                 {
                     return EmitMassRemainder(
                         staged,
-                        pair.Key().ID,
+                        PersistentIdFields::IdOf(pair.Key()),
                         counts.logistics);
                 },
                 &g_massRemainderContainerFailures))
@@ -1260,7 +1260,7 @@ namespace
                 {
                     return EmitMassRemainder(
                         staged,
-                        pair.Key().ID,
+                        PersistentIdFields::IdOf(pair.Key()),
                         counts.spawnOwnership);
                 },
                 &g_massRemainderContainerFailures) ||
@@ -1270,7 +1270,7 @@ namespace
                 {
                     return EmitMassRemainder(
                         staged,
-                        pair.Key().ID,
+                        PersistentIdFields::IdOf(pair.Key()),
                         counts.foundable);
                 },
                 &g_massRemainderContainerFailures) ||
@@ -1280,7 +1280,7 @@ namespace
                 {
                     return EmitMassRemainder(
                         staged,
-                        pair.Value().ID,
+                        PersistentIdFields::IdOf(pair.Value()),
                         counts.foundable);
                 },
                 &g_massRemainderContainerFailures))
