@@ -1,4 +1,5 @@
 #include "PersistentIdReuse.h"
+#include "persistentidfix_fields.h"
 
 #include <algorithm>
 #include <limits>
@@ -37,18 +38,20 @@ void PersistentIdReuse::BuildPool()
     if (subsystem_ == nullptr)
         return;
 
-    sessionMaxID_ = subsystem_->MaxID;
+    sessionMaxID_ = PersistentIdFields::MaxIdOf(subsystem_);
 
     if (sessionMaxID_ == 0)
         return;
 
+    const auto& idHandleMap = PersistentIdFields::IdHandleMapOf(subsystem_);
+
     std::vector<uint32_t> existingIDs;
     existingIDs.reserve(
-        static_cast<size_t>(subsystem_->IDHandleMap.Num()));
+        static_cast<size_t>(idHandleMap.Num()));
 
-    for (const auto& pair : subsystem_->IDHandleMap)
+    for (const auto& pair : idHandleMap)
     {
-        const uint32_t id = pair.Key().ID;
+        const uint32_t id = PersistentIdFields::IdOf(pair.Key());
 
         if (id >= 1 && id < sessionMaxID_)
             existingIDs.push_back(id);
@@ -205,8 +208,7 @@ PersistentIdAllocationResult PersistentIdReuse::TryAllocate(
     //    static_cast<unsigned long long>(reusableIDCount_));
 
     SDK::FCrMassPersistentEntityID persistentId{};
-    persistentId.ID = id;
-    persistentId.CachedHandle = handle;
+    PersistentIdFields::SetId(persistentId, id, handle);
 
     if (!setIDHandlePair_(
         subsystem_,

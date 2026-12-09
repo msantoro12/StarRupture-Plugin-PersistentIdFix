@@ -3,6 +3,7 @@
 #include "plugin_helpers.h"
 #include "PersistentIdReuse.h"
 #include "Native/NativeIdLookup.h"
+#include "persistentidfix_fields.h"
 #include "Stats/Stats.h"
 #include "Config/Config.h"
 #include "Network/Network.h"
@@ -57,10 +58,7 @@ namespace
         if (object == nullptr)
             return nullptr;
 
-        const auto* bytes =
-            static_cast<const std::uint8_t*>(object);
-
-        return *reinterpret_cast<void* const*>(bytes + 0x20);
+        return static_cast<const SDK::UObject*>(object)->Outer;
     }
 
     // Snapshot of IDs present in IDHandleMap when the authoritative
@@ -178,7 +176,7 @@ namespace
                 handle);
 
         return reverse != nullptr &&
-            reverse->ID == id;
+            PersistentIdFields::IdOf(*reverse) == id;
     }
 
     static bool CheckedSetIDHandlePair(
@@ -191,18 +189,18 @@ namespace
 
         if (typedSubsystem == nullptr ||
             persistentId == nullptr ||
-            persistentId->ID == 0 ||
-            persistentId->ID == UINT32_MAX)
+            PersistentIdFields::IdOf(*persistentId) == 0 ||
+            PersistentIdFields::IdOf(*persistentId) == UINT32_MAX)
         {
             FatalAllocationFailure(
                 AllocationFailureReason::InvalidSetterInput,
                 subsystem,
                 handle,
                 persistentId != nullptr
-                    ? persistentId->ID
+                    ? PersistentIdFields::IdOf(*persistentId)
                     : UINT32_MAX,
                 typedSubsystem != nullptr
-                    ? typedSubsystem->MaxID
+                    ? PersistentIdFields::MaxIdOf(typedSubsystem)
                     : 0);
         }
 
@@ -212,8 +210,8 @@ namespace
                 AllocationFailureReason::NativeSetterUnavailable,
                 subsystem,
                 handle,
-                persistentId->ID,
-                typedSubsystem->MaxID);
+                PersistentIdFields::IdOf(*persistentId),
+                PersistentIdFields::MaxIdOf(typedSubsystem));
         }
 
         const bool nativeResult =
@@ -224,7 +222,7 @@ namespace
 
         if (!IsExactPersistentIdMapping(
                 typedSubsystem,
-                persistentId->ID,
+                PersistentIdFields::IdOf(*persistentId),
                 handle))
         {
             FatalAllocationFailure(
@@ -233,8 +231,8 @@ namespace
                     : AllocationFailureReason::SetterRegistrationFailed,
                 subsystem,
                 handle,
-                persistentId->ID,
-                typedSubsystem->MaxID);
+                PersistentIdFields::IdOf(*persistentId),
+                PersistentIdFields::MaxIdOf(typedSubsystem));
         }
 
         return true;
@@ -394,7 +392,7 @@ namespace
 
         const bool exactReverse =
             mappedId != nullptr &&
-            mappedId->ID == id;
+            PersistentIdFields::IdOf(*mappedId) == id;
 
         state.exactPair =
             exactForward && exactReverse;
@@ -722,11 +720,11 @@ namespace
         try
         {
             g_loadedHandleIds.reserve(
-                static_cast<std::size_t>(subsystem->IDHandleMap.Num()));
+                static_cast<std::size_t>(PersistentIdFields::IdHandleMapOf(subsystem).Num()));
 
-            for (const auto& pair : subsystem->IDHandleMap)
+            for (const auto& pair : PersistentIdFields::IdHandleMapOf(subsystem))
             {
-                const uint32_t id = pair.Key().ID;
+                const uint32_t id = PersistentIdFields::IdOf(pair.Key());
 
                 g_loadedHandleIds.push_back(id);
 
@@ -807,15 +805,12 @@ namespace
 
         if (!propertyRead)
         {
-            // UCrMassPersistentIDSubsystem::MaxID is documented by the
-            // generated SDK at offset 0xD0. Read only; never write here.
-            const auto* bytes =
-                static_cast<const std::uint8_t*>(object);
-
+            // The member as the loader's version map places it on this
+            // build. Read only; never write here.
             maxId =
                 static_cast<uint64_t>(
-                    *reinterpret_cast<const std::uint32_t*>(
-                        bytes + 0xD0));
+                    PersistentIdFields::MaxIdOf(
+                        static_cast<const SDK::UCrMassPersistentIDSubsystem*>(object)));
         }
 
         const uint32_t loadedMaxID =
@@ -837,7 +832,7 @@ namespace
         PersistentIdFixStats::UpdateSnapshot(
             netMode,
             static_cast<uint32_t>(
-                subsystem->IDHandleMap.Num()),
+                PersistentIdFields::IdHandleMapOf(subsystem).Num()),
             loadedMaxID,
             g_certifiedPoolActive
                 ? g_persistentIdReuse.GetReusableIDCount()
@@ -876,8 +871,8 @@ namespace
         PersistentIdFixStats::UpdateSnapshot(
             GetEffectiveSessionNetMode(),
             static_cast<std::uint32_t>(
-                g_persistentIdSubsystem->IDHandleMap.Num()),
-            g_persistentIdSubsystem->MaxID,
+                PersistentIdFields::IdHandleMapOf(g_persistentIdSubsystem).Num()),
+            PersistentIdFields::MaxIdOf(g_persistentIdSubsystem),
             g_certifiedPoolActive
                 ? g_persistentIdReuse.GetReusableIDCount()
                 : 0u,
@@ -1162,7 +1157,7 @@ namespace PersistentIdFixSystem
         }
 
         result.available = true;
-        result.liveHighWater = g_persistentIdSubsystem->MaxID;
+        result.liveHighWater = PersistentIdFields::MaxIdOf(g_persistentIdSubsystem);
         result.restoredAtLeastSaved =
             result.liveHighWater >= result.savedHighWater;
 
@@ -1844,8 +1839,8 @@ namespace PersistentIdFixSystem
                 handle);
         }
 
-        const std::uint32_t id = persistentId->ID;
-        const std::uint32_t maxBefore = persistentIDSubsystem->MaxID;
+        const std::uint32_t id = PersistentIdFields::IdOf(*persistentId);
+        const std::uint32_t maxBefore = PersistentIdFields::MaxIdOf(persistentIDSubsystem);
         const SetPairState before =
             InspectSetPairState(
                 persistentIDSubsystem,
@@ -1858,7 +1853,7 @@ namespace PersistentIdFixSystem
                 persistentId,
                 handle);
 
-        const std::uint32_t maxAfter = persistentIDSubsystem->MaxID;
+        const std::uint32_t maxAfter = PersistentIdFields::MaxIdOf(persistentIDSubsystem);
         const SetPairState after =
             InspectSetPairState(
                 persistentIDSubsystem,
@@ -1938,7 +1933,7 @@ namespace PersistentIdFixSystem
         }
 
         *returnValue = {};
-        returnValue->ID = UINT32_MAX;
+        PersistentIdFields::SetIdNumber(*returnValue, UINT32_MAX);
 
         if (subsystem == nullptr)
         {
@@ -2029,15 +2024,15 @@ namespace PersistentIdFixSystem
         {
             if (!IsExactPersistentIdMapping(
                     persistentIDSubsystem,
-                    existingId->ID,
+                    PersistentIdFields::IdOf(*existingId),
                     handle))
             {
                 FatalAllocationFailure(
                     AllocationFailureReason::InvalidExistingMapping,
                     subsystem,
                     handle,
-                    existingId->ID,
-                    persistentIDSubsystem->MaxID);
+                    PersistentIdFields::IdOf(*existingId),
+                    PersistentIdFields::MaxIdOf(persistentIDSubsystem));
             }
 
             *returnValue = *existingId;
@@ -2046,8 +2041,8 @@ namespace PersistentIdFixSystem
 
         if (!g_sessionActive &&
             g_activeGameWorld == nullptr &&
-            (persistentIDSubsystem->MaxID != 0 ||
-                persistentIDSubsystem->IDHandleMap.Num() != 0))
+            (PersistentIdFields::MaxIdOf(persistentIDSubsystem) != 0 ||
+                PersistentIdFields::IdHandleMapOf(persistentIDSubsystem).Num() != 0))
         {
             ObservePreOwnership(persistentIDSubsystem);
         }
@@ -2062,8 +2057,8 @@ namespace PersistentIdFixSystem
          * GetNetMode() may still be Unknown during client startup.
          */
         if (!g_reusePoolReady &&
-            persistentIDSubsystem->MaxID == 0 &&
-            persistentIDSubsystem->IDHandleMap.Num() == 0)
+            PersistentIdFields::MaxIdOf(persistentIDSubsystem) == 0 &&
+            PersistentIdFields::IdHandleMapOf(persistentIDSubsystem).Num() == 0)
         {
             OnNewGame(persistentIDSubsystem);
         }
@@ -2085,7 +2080,7 @@ namespace PersistentIdFixSystem
                 "using bounded monotonic allocation: handle=(%u,%u) MaxID=%u",
                 handle.Index,
                 handle.SerialNumber,
-                persistentIDSubsystem->MaxID);
+                PersistentIdFields::MaxIdOf(persistentIDSubsystem));
         }
 #endif
 
@@ -2136,7 +2131,7 @@ namespace PersistentIdFixSystem
             case PersistentIdAllocationResult::Allocated:
                 RecordAssignedId(
                     persistentIDSubsystem,
-                    returnValue->ID);
+                    PersistentIdFields::IdOf(*returnValue));
                 PersistentIdFixStats::RecordAssignment();
                 return returnValue;
 
@@ -2149,7 +2144,7 @@ namespace PersistentIdFixSystem
                     subsystem,
                     handle,
                     UINT32_MAX,
-                    persistentIDSubsystem->MaxID);
+                    PersistentIdFields::MaxIdOf(persistentIDSubsystem));
             }
         }
 
@@ -2160,14 +2155,14 @@ namespace PersistentIdFixSystem
          * update path. Unlike the native allocator, never advance MaxID into the
          * invalid 0xFFFFFFFF persistent-ID sentinel.
          */
-        if (persistentIDSubsystem->MaxID >= UINT32_MAX - 1u)
+        if (PersistentIdFields::MaxIdOf(persistentIDSubsystem) >= UINT32_MAX - 1u)
         {
             FatalAllocationFailure(
                 AllocationFailureReason::PersistentIdSpaceExhausted,
                 subsystem,
                 handle,
                 UINT32_MAX,
-                persistentIDSubsystem->MaxID);
+                PersistentIdFields::MaxIdOf(persistentIDSubsystem));
         }
 
         if (g_setIDHandlePair == nullptr)
@@ -2177,18 +2172,17 @@ namespace PersistentIdFixSystem
                 subsystem,
                 handle,
                 UINT32_MAX,
-                persistentIDSubsystem->MaxID);
+                PersistentIdFields::MaxIdOf(persistentIDSubsystem));
         }
 
-        ++persistentIDSubsystem->MaxID;
+        PersistentIdFields::IncrementMaxId(persistentIDSubsystem);
 
         SDK::FCrMassPersistentEntityID persistentId{};
 
-        persistentId.ID =
-            persistentIDSubsystem->MaxID;
-
-        persistentId.CachedHandle =
-            handle;
+        PersistentIdFields::SetId(
+            persistentId,
+            PersistentIdFields::MaxIdOf(persistentIDSubsystem),
+            handle);
 
         CheckedSetIDHandlePair(
             persistentIDSubsystem,
@@ -2199,7 +2193,7 @@ namespace PersistentIdFixSystem
 
         RecordAssignedId(
             persistentIDSubsystem,
-            persistentId.ID);
+            PersistentIdFields::IdOf(persistentId));
 
         PersistentIdFixStats::RecordAssignment();
 

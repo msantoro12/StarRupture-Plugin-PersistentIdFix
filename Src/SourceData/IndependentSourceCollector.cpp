@@ -4,6 +4,7 @@
 
 #include "IndependentSourceCollector.h"
 #include "ReflectionDiagnostics.h"
+#include "persistentidfix_fields.h"
 #include "SourceMemory.h"
 
 #include "plugin.h"
@@ -32,30 +33,13 @@
 namespace
 {
     using namespace SDK;
+    namespace Rows = PersistentIdFields::SaveRows;
+    using PersistentIdFields::IdOf;
+    using PersistentIdFields::Read;
     using PersistentIdFixIndependentSourceCollector::Section;
     using PersistentIdFixIndependentSourceCollector::SectionSnapshot;
     using PersistentIdFixIndependentSourceCollector::Snapshot;
 
-    static_assert(sizeof(FBuildingCustomNameSaveData) == 0x58);
-    static_assert(sizeof(FCrAntennaSaveData) == 0x50);
-    static_assert(sizeof(FCrZiplineReplicatorSaveData) == 0x50);
-    static_assert(sizeof(FCrZiplineSaveData) == 0x50);
-    static_assert(sizeof(FBaseCoreReplicationSaveData) == 0x38);
-    static_assert(sizeof(FCrBaseCoreSaveData) == 0x28);
-    static_assert(sizeof(FGameStateSaveData) == 0x490);
-    static_assert(sizeof(FCrCharacterPlayersBaseSaveData) == 0x50);
-#if defined(MODLOADER_CLIENT_BUILD)
-    static_assert(sizeof(FCrSenderConnectionsSaveData) == 0x58);
-    static_assert(sizeof(FCrStorageShareableSubsystemSaveData) == 0x10);
-    static_assert(sizeof(FCrStorageShareableSaveData) == 0x18);
-    static_assert(sizeof(FBaseSiteAttackSubsystemSaveData) == 0xE0);
-#endif
-#if defined(MODLOADER_CLIENT_BUILD)
-    static_assert(sizeof(FCrCharacterPlayerBaseSaveDataPerPlayer) == 0x700);
-#else
-    static_assert(sizeof(FCrCharacterPlayerBaseSaveDataPerPlayer) == 0x6F0);
-#endif
-    static_assert(sizeof(FCrPlayersMapMenuState) == 0x50);
 
     struct SectionState
     {
@@ -903,10 +887,10 @@ namespace PersistentIdFixIndependentSourceCollector
             {
                 return CheckedSparseMap(
                     Section::BuildingCustomNames,
-                    data->CustomNames,
+                    Read(Rows::CustomNames, data),
                     [&](const auto& pair)
                     {
-                        return Emit(staged, pair.Key().ID);
+                        return Emit(staged, IdOf(pair.Key()));
                     });
             });
     }
@@ -923,10 +907,10 @@ namespace PersistentIdFixIndependentSourceCollector
             {
                 return CheckedSparseMap(
                     Section::AntennasData,
-                    data->Antennas,
+                    Read(Rows::Antennas, data),
                     [&](const auto& pair)
                     {
-                        return Emit(staged, pair.Key().ID);
+                        return Emit(staged, IdOf(pair.Key()));
                     });
             });
 #if PERSISTENTIDFIX_REFLECTION_TEST_MODE
@@ -949,10 +933,10 @@ namespace PersistentIdFixIndependentSourceCollector
             {
                 return CheckedSparseMap(
                     Section::ZiplineReplicator,
-                    data->ZiplinesActivity,
+                    Read(Rows::ZiplinesActivity, data),
                     [&](const auto& pair)
                     {
-                        return Emit(staged, pair.Key().ID);
+                        return Emit(staged, IdOf(pair.Key()));
                     });
             });
     }
@@ -969,10 +953,10 @@ namespace PersistentIdFixIndependentSourceCollector
             {
                 return CheckedSparseMap(
                     Section::ZiplineSubsystem,
-                    data->ZiplineConnections,
+                    Read(Rows::ZiplineConnections, data),
                     [&](const auto& pair)
                     {
-                        if (!Emit(staged, pair.Key().ID))
+                        if (!Emit(staged, IdOf(pair.Key())))
                             return false;
 
                         return CheckedEach(
@@ -980,7 +964,7 @@ namespace PersistentIdFixIndependentSourceCollector
                             pair.Value().Values,
                             [&](const FCrMassPersistentEntityID& value)
                             {
-                                return Emit(staged, value.ID);
+                                return Emit(staged, IdOf(value));
                             });
                     });
             });
@@ -998,20 +982,20 @@ namespace PersistentIdFixIndependentSourceCollector
             {
                 if (!Emit(
                         staged,
-                        data->BaseCoreAwaitingForBaseAttackAfterUpgradeSaved.ID) ||
+                        IdOf(Read(Rows::AwaitingAttackTarget, data))) ||
                     !Emit(
                         staged,
-                        data->CurrentBaseCoreBaseAttackTargetSaved.ID))
+                        IdOf(Read(Rows::CurrentAttackTarget, data))))
                 {
                     return false;
                 }
 
                 return CheckedEach(
                     Section::BaseCoreReplication,
-                    data->BaseCoreSaveData,
+                    Read(Rows::BaseCores, data),
                     [&](const FCrBaseCoreSaveData& value)
                     {
-                        return Emit(staged, value.BaseCore.ID);
+                        return Emit(staged, IdOf(Read(Rows::BaseCore, &value)));
                     });
             });
     }
@@ -1029,13 +1013,13 @@ namespace PersistentIdFixIndependentSourceCollector
             {
                 return CheckedSparseMap(
                     Section::CrPackageTransportReplicator,
-                    data->SenderConnections,
+                    Read(Rows::SenderConnections, data),
                     [&](const auto& pair)
                     {
-                        if (!Emit(staged, pair.Key().ID))
+                        if (!Emit(staged, IdOf(pair.Key())))
                             return false;
 
-                        return Emit(staged, pair.Value().Receiver.ID);
+                        return Emit(staged, IdOf(pair.Value().Receiver));
                     });
             });
     }
@@ -1052,12 +1036,12 @@ namespace PersistentIdFixIndependentSourceCollector
             {
                 return CheckedEach(
                     Section::StorageShareableSubsystemData,
-                    data->StoragesData,
+                    Read(Rows::StoragesData, data),
                     [&](const FCrStorageShareableSaveData& value)
                     {
                         return Emit(
                             staged,
-                            value.StorageShareableHandlePersistent.ID);
+                            IdOf(Read(Rows::StorageHandle, &value)));
                     });
             });
     }
@@ -1074,9 +1058,9 @@ namespace PersistentIdFixIndependentSourceCollector
             {
                 return Emit(
                         staged,
-                        data->AttackedBaseCoreHandlePersistent.ID) &&
-                    Emit(staged, data->InitialTargetEntity.ID) &&
-                    Emit(staged, data->SpawnerEntity.ID);
+                        IdOf(Read(Rows::AttackedBaseCore, data))) &&
+                    Emit(staged, IdOf(Read(Rows::InitialTarget, data))) &&
+                    Emit(staged, IdOf(Read(Rows::SpawnerEntity, data)));
             });
     }
 #endif
@@ -1113,7 +1097,7 @@ namespace PersistentIdFixIndependentSourceCollector
         try
         {
             const auto& savedPlayers =
-                data->AllCharactersBaseSaveData.AllPlayersSaveData;
+                Read(Rows::AllPlayers, &Read(Rows::AllCharactersBase, data));
 
             if (!CheckedSparseMap(
                     Section::GameStateData,
@@ -1129,7 +1113,7 @@ namespace PersistentIdFixIndependentSourceCollector
 
                         if (!Emit(
                                 staged,
-                                player.FloorPersistentEntityID.ID))
+                                IdOf(Read(Rows::PlayerFloorId, &player))))
                         {
                             return false;
                         }
@@ -1137,7 +1121,7 @@ namespace PersistentIdFixIndependentSourceCollector
 
                         if (!CheckedEach(
                                 Section::GameStateData,
-                                player.MapMenuState.AntennasUncoveredFogOfWar,
+                                Read(Rows::AntennasUncovered, &Read(Rows::PlayerMapMenuState, &player)),
                                 [&](const std::uint32_t value)
                                 {
                                     if (!Emit(staged, value))
@@ -1169,13 +1153,13 @@ namespace PersistentIdFixIndependentSourceCollector
                             };
 
                         if (!countOpaqueMap(
-                                player.GemsStoreState.ItemsInstancesSaveData) ||
+                                Read(Rows::StoreItemInstances, &Read(Rows::PlayerGemsStore, &player))) ||
                             !countOpaqueMap(
-                                player.GemsStoreState.SlotedItemsInstancesSaveData) ||
+                                Read(Rows::StoreSlotedInstances, &Read(Rows::PlayerGemsStore, &player))) ||
                             !countOpaqueMap(
-                                player.ItemsStoreState.ItemsInstancesSaveData) ||
+                                Read(Rows::StoreItemInstances, &Read(Rows::PlayerItemsStore, &player))) ||
                             !countOpaqueMap(
-                                player.ItemsStoreState.SlotedItemsInstancesSaveData))
+                                Read(Rows::StoreSlotedInstances, &Read(Rows::PlayerItemsStore, &player))))
                         {
                             return false;
                         }
@@ -1187,7 +1171,7 @@ namespace PersistentIdFixIndependentSourceCollector
                         // array; save/load copy the array unchanged.
                         return CheckedEach(
                             Section::GameStateData,
-                            player.DiscoveredBuildings,
+                            Read(Rows::PlayerDiscovered, &player),
                             [&](const std::int32_t)
                             {
                                 ++discoveredBuildingValues;
@@ -1202,7 +1186,7 @@ namespace PersistentIdFixIndependentSourceCollector
 
             if (!CheckedSparseMap(
                     Section::GameStateData,
-                    data->DevicesCustomData,
+                    Read(Rows::DevicesCustomData, data),
                     [&](const auto& pair)
                     {
                         ++devicePayloads;

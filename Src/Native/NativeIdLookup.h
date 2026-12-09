@@ -2,9 +2,13 @@
 
 #include <cstdint>
 #include "ChimeraMassCommon_classes.hpp"
+#include "persistentidfix_fields.h"
 
 namespace
 {
+    // The two maps themselves are found through the loader's version map
+    // (PersistentIdFields). The offsets below are inside Unreal's TMap/TSet
+    // container, which is the engine's layout and the same on every game build.
     /*
     mov r10,qword ptr [rbx]       ; TSet Elements.Data
     ...
@@ -124,7 +128,7 @@ namespace
 
         const auto* map =
             reinterpret_cast<const std::uint8_t*>(
-                &subsystem->IDHandleMap);
+                &PersistentIdFields::IdHandleMapOf(subsystem));
 
         const auto readPtr =
             [](const std::uint8_t* address) -> const std::uint8_t*
@@ -215,7 +219,7 @@ namespace
             return nullptr;
 
         const uint8_t* map =
-            reinterpret_cast<const uint8_t*>(&subsystem->HandleIDMap);
+            reinterpret_cast<const uint8_t*>(&PersistentIdFields::HandleIdMapOf(subsystem));
 
         auto readPtr =
             [](const uint8_t* address) -> const uint8_t*
