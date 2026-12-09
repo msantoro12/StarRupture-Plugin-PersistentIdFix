@@ -2,6 +2,7 @@
 
 #include "MassFragmentClassifier.h"
 #include "IndependentSourceCollector.h"
+#include "persistentidfix_fields.h"
 #include "SDK/Chimera_structs.hpp"
 
 #include "plugin_helpers.h"
@@ -206,7 +207,7 @@ namespace
         }
 
         const std::uint32_t value =
-            massSaveData->MaxPersistentID;
+            PluginMap::ValueOr(PersistentIdFields::SavedMaxId, massSaveData, std::uint32_t{ 0 });
 
         if (!g_savedHighWater.captured)
         {
@@ -264,17 +265,18 @@ namespace
         if (saveSubsystem == nullptr)
             return false;
 
-        // Audited Hotfix 0.3.5 layout:
-        //   UCrSaveSubsystem::SaveData = +0x30
-        //   FCrSaveGameData::ItemData = +0x00
+        // UCrSaveSubsystem::SaveData comes from the version map;
+        // FCrSaveGameData::ItemData is its first member.
         //
         // PostLoadGameFile assigns the incoming FCrSaveGameData into
         // this retained field before OnPreLoadMap begins the map
         // transition. Copy only section-name presence into plugin-owned
         // atomics; never retain FString or JSON-wrapper pointers.
         const auto* saveData =
-            reinterpret_cast<const SDK::FCrSaveGameData*>(
-                static_cast<const std::byte*>(saveSubsystem) + 0x30);
+            PersistentIdFields::LoadedSave.In(saveSubsystem);
+
+        if (saveData == nullptr)
+            return false;
 
         const auto& itemData = saveData->ItemData;
 

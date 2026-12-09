@@ -9,10 +9,11 @@
 #include "SourceData/IndependentSourceCollector.h"
 #include "resource.h"
 
-#ifdef MODLOADER_CLIENT_BUILD
-#include "UI/UI.h"
 #include "plugin_map.h"
 #include "persistentidfix_fields.h"
+
+#ifdef MODLOADER_CLIENT_BUILD
+#include "UI/UI.h"
 #endif
 
 #include <algorithm>

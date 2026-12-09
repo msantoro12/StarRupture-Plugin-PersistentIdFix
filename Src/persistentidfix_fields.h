@@ -7,6 +7,9 @@
 #include "Chimera_structs.hpp"
 #include "Chimera_classes.hpp"
 #include "AuItems_structs.hpp"
+#if defined(MODLOADER_CLIENT_BUILD)
+#include "MassAIPrototypeEnemyRuntime_structs.hpp"
+#endif
 
 #include <cstdint>
 
@@ -25,6 +28,11 @@ namespace PersistentIdFields
     inline auto IdHandleMap = PERSISTENTIDFIX_FIELD(UCrMassPersistentIDSubsystem, IDHandleMap);
     inline auto HandleIdMap = PERSISTENTIDFIX_FIELD(UCrMassPersistentIDSubsystem, HandleIDMap);
     inline auto MaxId       = PERSISTENTIDFIX_FIELD(UCrMassPersistentIDSubsystem, MaxID);
+
+    // The high-water mark the game saved, and the save subsystem's retained copy of
+    // the file it loaded (read when the map loads, before the sections are walked).
+    inline auto SavedMaxId  = PERSISTENTIDFIX_FIELD(FCrMassSaveData, MaxPersistentID);
+    inline auto LoadedSave  = PERSISTENTIDFIX_FIELD(UCrSaveSubsystem, SaveData);
 
     // A persistent id is held by value, so its size is checked on the running build.
     inline auto PersistentIdSize  = SR_SIZE_CHECK(FCrMassPersistentEntityID);
@@ -81,6 +89,7 @@ namespace PersistentIdFields
         // Client-only sections of the save.
         inline auto SenderConnectionsSize = SR_SIZE_CHECK(FCrSenderConnectionsSaveData);
         inline auto SenderConnections     = PERSISTENTIDFIX_FIELD(FCrSenderConnectionsSaveData, SenderConnections);
+        inline auto SenderReceiver        = PERSISTENTIDFIX_FIELD(FCrSenderConnectionData, Receiver);
 
         inline auto StorageSubsystemSize = SR_SIZE_CHECK(FCrStorageShareableSubsystemSaveData);
         inline auto StoragesData         = PERSISTENTIDFIX_FIELD(FCrStorageShareableSubsystemSaveData, StoragesData);
@@ -133,7 +142,7 @@ namespace PersistentIdFields
     inline PluginMap::Feature Fix{ "persistentidfix", "Persistent id reuse",
         KeysOf("UCrSaveSubsystem::GetSaveData", "UCrSaveSubsystem::OnPreLoadMap",
             "UCrMassPersistentIDSubsystem::SetIDHandlePair", "UCrMassPersistentIDSubsystem::GetOrAddIDForHandle",
-            IdHandleMap, HandleIdMap, MaxId, PersistentIdSize, PersistentIdValue, CachedHandle,
+            IdHandleMap, HandleIdMap, MaxId, SavedMaxId, LoadedSave, PersistentIdSize, PersistentIdValue, CachedHandle,
             SaveRows::CustomNamesSize, SaveRows::CustomNames, SaveRows::AntennaSize, SaveRows::Antennas,
             SaveRows::ZiplineReplicatorSize, SaveRows::ZiplinesActivity,
             SaveRows::ZiplineSize, SaveRows::ZiplineConnections,
@@ -175,7 +184,7 @@ namespace PersistentIdFields
             SaveRows::MapMenuStateSize, SaveRows::AntennasUncovered,
             SaveRows::StoreStateSize, SaveRows::StoreItemInstances, SaveRows::StoreSlotedInstances
 #if defined(MODLOADER_CLIENT_BUILD)
-            , SaveRows::SenderConnectionsSize, SaveRows::SenderConnections,
+            , SaveRows::SenderConnectionsSize, SaveRows::SenderConnections, SaveRows::SenderReceiver,
             SaveRows::StorageSubsystemSize, SaveRows::StoragesData, SaveRows::StorageSize, SaveRows::StorageHandle,
             SaveRows::SiteAttackSize, SaveRows::AttackedBaseCore, SaveRows::InitialTarget, SaveRows::SpawnerEntity
 #endif
@@ -187,7 +196,7 @@ namespace PersistentIdFields
     inline bool Resolve(IPluginSelf* self, IPluginHookScanner* scanner)
     {
         bool all = PluginMap::ResolveFields(scanner, self,
-            IdHandleMap, HandleIdMap, MaxId, PersistentIdSize, PersistentIdValue, CachedHandle,
+            IdHandleMap, HandleIdMap, MaxId, SavedMaxId, LoadedSave, PersistentIdSize, PersistentIdValue, CachedHandle,
             SaveRows::CustomNamesSize, SaveRows::CustomNames, SaveRows::AntennaSize, SaveRows::Antennas,
             SaveRows::ZiplineReplicatorSize, SaveRows::ZiplinesActivity,
             SaveRows::ZiplineSize, SaveRows::ZiplineConnections,
@@ -230,7 +239,7 @@ namespace PersistentIdFields
             SaveRows::StoreStateSize, SaveRows::StoreItemInstances, SaveRows::StoreSlotedInstances);
 #if defined(MODLOADER_CLIENT_BUILD)
         all = PluginMap::ResolveFields(scanner, self,
-            SaveRows::SenderConnectionsSize, SaveRows::SenderConnections,
+            SaveRows::SenderConnectionsSize, SaveRows::SenderConnections, SaveRows::SenderReceiver,
             SaveRows::StorageSubsystemSize, SaveRows::StoragesData, SaveRows::StorageSize, SaveRows::StorageHandle,
             SaveRows::SiteAttackSize, SaveRows::AttackedBaseCore, SaveRows::InitialTarget, SaveRows::SpawnerEntity) && all;
 #endif

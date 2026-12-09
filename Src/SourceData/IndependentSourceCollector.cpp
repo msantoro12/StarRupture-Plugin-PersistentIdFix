@@ -64,26 +64,27 @@ namespace
     {
         Section SectionId;
         const wchar_t* Path;
-        std::int32_t ExpectedSize;
+        const PluginFieldSpec& SizeRow;
     };
 
-    constexpr std::array<DescriptorProfile,
+    // Each descriptor's size is the one the loader reports for its size row.
+    const std::array<DescriptorProfile,
 #if defined(MODLOADER_CLIENT_BUILD)
         9
 #else
         6
 #endif
     > kProfiles{{
-        { Section::BuildingCustomNames, L"/Script/Chimera.BuildingCustomNameSaveData", 0x58 },
-        { Section::AntennasData, L"/Script/Chimera.CrAntennaSaveData", 0x50 },
-        { Section::ZiplineReplicator, L"/Script/Chimera.CrZiplineReplicatorSaveData", 0x50 },
-        { Section::ZiplineSubsystem, L"/Script/Chimera.CrZiplineSaveData", 0x50 },
-        { Section::BaseCoreReplication, L"/Script/Chimera.BaseCoreReplicationSaveData", 0x38 },
-        { Section::GameStateData, L"/Script/Chimera.GameStateSaveData", 0x490 },
+        { Section::BuildingCustomNames, L"/Script/Chimera.BuildingCustomNameSaveData", Rows::CustomNamesSize },
+        { Section::AntennasData, L"/Script/Chimera.CrAntennaSaveData", Rows::AntennaSize },
+        { Section::ZiplineReplicator, L"/Script/Chimera.CrZiplineReplicatorSaveData", Rows::ZiplineReplicatorSize },
+        { Section::ZiplineSubsystem, L"/Script/Chimera.CrZiplineSaveData", Rows::ZiplineSize },
+        { Section::BaseCoreReplication, L"/Script/Chimera.BaseCoreReplicationSaveData", Rows::BaseCoreReplicationSize },
+        { Section::GameStateData, L"/Script/Chimera.GameStateSaveData", Rows::GameStateSize },
 #if defined(MODLOADER_CLIENT_BUILD)
-        { Section::CrPackageTransportReplicator, L"/Script/Chimera.CrSenderConnectionsSaveData", 0x58 },
-        { Section::StorageShareableSubsystemData, L"/Script/Chimera.CrStorageShareableSubsystemSaveData", 0x10 },
-        { Section::BaseSiteAttackData, L"/Script/MassAIPrototypeEnemyRuntime.BaseSiteAttackSubsystemSaveData", 0xE0 },
+        { Section::CrPackageTransportReplicator, L"/Script/Chimera.CrSenderConnectionsSaveData", Rows::SenderConnectionsSize },
+        { Section::StorageShareableSubsystemData, L"/Script/Chimera.CrStorageShareableSubsystemSaveData", Rows::StorageSubsystemSize },
+        { Section::BaseSiteAttackData, L"/Script/MassAIPrototypeEnemyRuntime.BaseSiteAttackSubsystemSaveData", Rows::SiteAttackSize },
 #endif
     }};
 
@@ -581,7 +582,7 @@ namespace
             actual == nullptr ||
             destination == nullptr ||
             actual != g_descriptors[index] ||
-            actual->Size != kProfiles[index].ExpectedSize)
+            static_cast<std::uint32_t>(actual->Size) != kProfiles[index].SizeRow.resolvedSize)
         {
             State(section).SchemaMismatches.fetch_add(
                 1,
@@ -785,13 +786,16 @@ namespace PersistentIdFixIndependentSourceCollector
             const UScriptStruct* descriptor =
                 reinterpret_cast<const UScriptStruct*>(object);
 
-            if (descriptor->Size != profile.ExpectedSize)
+            const std::int32_t expectedSize =
+                static_cast<std::int32_t>(profile.SizeRow.resolvedSize);
+
+            if (descriptor->Size != expectedSize)
             {
                 LOG_WARN(
                     "PersistentIdFix: independent descriptor schema mismatch section=%llu size=%d expected=%d",
                     static_cast<unsigned long long>(Index(profile.SectionId)),
                     descriptor->Size,
-                    profile.ExpectedSize);
+                    expectedSize);
                 g_descriptors.fill(nullptr);
                 return false;
             }
@@ -813,13 +817,21 @@ namespace PersistentIdFixIndependentSourceCollector
                 const auto* descriptor =
                     reinterpret_cast<const UScriptStruct*>(playerSaveDataObject);
 
-                // These reflected sizes select only the two natively verified map contracts.
+                // The map's slot step comes from the key (FString) and the
+                // player entry as the running game reflects it.
                 if (descriptor->Class == scriptStructClass &&
-                    descriptor->Size == 0x6F0)
-                    g_playerMapSlotStride = 0x710;
-                else if (descriptor->Class == scriptStructClass &&
-                    descriptor->Size == 0x700)
-                    g_playerMapSlotStride = 0x720;
+                    descriptor->Size > 0 &&
+                    static_cast<std::uint32_t>(descriptor->Size) == Rows::PlayerSize.resolvedSize)
+                {
+                    const PluginMap::ScriptSetLayout layout =
+                        PluginMap::MapLayout(
+                            sizeof(FString), alignof(FString),
+                            Rows::PlayerSize.resolvedSize,
+                            static_cast<std::uint32_t>(descriptor->MinAlignment));
+
+                    if (layout.valid)
+                        g_playerMapSlotStride = layout.stride;
+                }
             }
         }
 
@@ -1019,7 +1031,7 @@ namespace PersistentIdFixIndependentSourceCollector
                         if (!Emit(staged, IdOf(pair.Key())))
                             return false;
 
-                        return Emit(staged, IdOf(pair.Value().Receiver));
+                        return Emit(staged, IdOf(Read(Rows::SenderReceiver, &pair.Value())));
                     });
             });
     }
