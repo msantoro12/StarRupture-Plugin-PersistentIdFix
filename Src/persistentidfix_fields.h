@@ -1,7 +1,6 @@
 #pragma once
 
 #include "plugin_interface.h"
-#include "plugin_map.h"
 #include "ChimeraMassCommon_classes.hpp"
 #include "ChimeraMassCommon_structs.hpp"
 #include "Chimera_structs.hpp"
@@ -10,6 +9,7 @@
 #if defined(MODLOADER_CLIENT_BUILD)
 #include "MassAIPrototypeEnemyRuntime_structs.hpp"
 #endif
+#include "plugin_map.h"
 
 #include <cstdint>
 
@@ -166,6 +166,32 @@ namespace PersistentIdFields
 #endif
     }
 
+    // Element structs the classifier reads member by member inside a size-checked parent.
+    // Each is held at its compiled size too, so a build that resizes one turns the fix off.
+    namespace NestedRows
+    {
+        inline auto BuildingSpawnPointsSaveDataSize = SR_SIZE_CHECK(FCrBuildingSpawnPointsSaveData);
+        inline auto HeaterCoolerConnectionDataSize = SR_SIZE_CHECK(FCrHeaterCoolerConnectionData);
+        inline auto LogisticsLineItemSize = SR_SIZE_CHECK(FCrLogisticsLineItem);
+        inline auto LogisticsLineWaitingItemSize = SR_SIZE_CHECK(FCrLogisticsLineWaitingItem);
+        inline auto LogisticsRoundaboutSimulationStateSize = SR_SIZE_CHECK(FCrLogisticsRoundaboutSimulationState);
+        inline auto LogisticsSocketRuntimeDataSize = SR_SIZE_CHECK(FCrLogisticsSocketRuntimeData);
+        inline auto MassEnviroWaveSubsystemStateSize = SR_SIZE_CHECK(FCrMassEnviroWaveSubsystemState);
+        inline auto MassPersistentEntityIDArraySize = SR_SIZE_CHECK(FCrMassPersistentEntityIDArray);
+        inline auto ThermalHeatModifiersSize = SR_SIZE_CHECK(FCrThermalHeatModifiers);
+        inline auto LogisticsIntersectionMoveSpeedPerLineSize = SR_SIZE_CHECK(FCrLogisticsIntersectionMoveSpeedPerLine);
+        inline auto LogisticsIntersectionSimulationStateSize = SR_SIZE_CHECK(FCrLogisticsIntersectionSimulationState);
+        inline auto LogisticsLineSimulationStateSize = SR_SIZE_CHECK(FCrLogisticsLineSimulationState);
+        inline auto LogisticsRequestSubsystemStateSize = SR_SIZE_CHECK(FCrLogisticsRequestSubsystemState);
+        inline auto GenericMassGraphDataSize = SR_SIZE_CHECK(FCrGenericMassGraphData);
+        inline auto LogisticsPathSegmentDataSize = SR_SIZE_CHECK(FCrLogisticsPathSegmentData);
+        inline auto LogisticsRequestDataSize = SR_SIZE_CHECK(FCrLogisticsRequestData);
+        inline auto LogisticsRequestRuntimeDataSize = SR_SIZE_CHECK(FCrLogisticsRequestRuntimeData);
+        inline auto BuildingGraphDataSize = SR_SIZE_CHECK(FCrBuildingGraphData);
+        inline auto LogisticsIntersectionItemSize = SR_SIZE_CHECK(FCrLogisticsIntersectionItem);
+        inline auto BuildingStabilitySubsystemStateSize = SR_SIZE_CHECK(FCrBuildingStabilitySubsystemState);
+    }
+
     // The fix as one feature: the four native functions and every row above.
     inline PluginMap::Feature Fix{ "persistentidfix", "Persistent id reuse",
         KeysOf("UCrSaveSubsystem::GetSaveData", "UCrSaveSubsystem::OnPreLoadMap",
@@ -209,6 +235,26 @@ namespace PersistentIdFields
             ClassifierRows::CrPackageReceiverFragmentSize,
             ClassifierRows::CrStandaloneInfectionFragmentSize,
             ClassifierRows::InstancedStructSize,
+            NestedRows::BuildingSpawnPointsSaveDataSize,
+            NestedRows::HeaterCoolerConnectionDataSize,
+            NestedRows::LogisticsLineItemSize,
+            NestedRows::LogisticsLineWaitingItemSize,
+            NestedRows::LogisticsRoundaboutSimulationStateSize,
+            NestedRows::LogisticsSocketRuntimeDataSize,
+            NestedRows::MassEnviroWaveSubsystemStateSize,
+            NestedRows::MassPersistentEntityIDArraySize,
+            NestedRows::ThermalHeatModifiersSize,
+            NestedRows::LogisticsIntersectionMoveSpeedPerLineSize,
+            NestedRows::LogisticsIntersectionSimulationStateSize,
+            NestedRows::LogisticsLineSimulationStateSize,
+            NestedRows::LogisticsRequestSubsystemStateSize,
+            NestedRows::GenericMassGraphDataSize,
+            NestedRows::LogisticsPathSegmentDataSize,
+            NestedRows::LogisticsRequestDataSize,
+            NestedRows::LogisticsRequestRuntimeDataSize,
+            NestedRows::BuildingGraphDataSize,
+            NestedRows::LogisticsIntersectionItemSize,
+            NestedRows::BuildingStabilitySubsystemStateSize,
             SaveRows::MapMenuStateSize, SaveRows::AntennasUncovered,
             SaveRows::StoreStateSize, SaveRows::StoreItemInstances, SaveRows::StoreSlotedInstances,
             FragmentRows::AgentCurrentPath, FragmentRows::VerticalConnectorMoveSpeed, FragmentRows::ReplicationHelperEntity
@@ -269,6 +315,26 @@ namespace PersistentIdFields
             ClassifierRows::CrPackageReceiverFragmentSize,
             ClassifierRows::CrStandaloneInfectionFragmentSize,
             ClassifierRows::InstancedStructSize,
+            NestedRows::BuildingSpawnPointsSaveDataSize,
+            NestedRows::HeaterCoolerConnectionDataSize,
+            NestedRows::LogisticsLineItemSize,
+            NestedRows::LogisticsLineWaitingItemSize,
+            NestedRows::LogisticsRoundaboutSimulationStateSize,
+            NestedRows::LogisticsSocketRuntimeDataSize,
+            NestedRows::MassEnviroWaveSubsystemStateSize,
+            NestedRows::MassPersistentEntityIDArraySize,
+            NestedRows::ThermalHeatModifiersSize,
+            NestedRows::LogisticsIntersectionMoveSpeedPerLineSize,
+            NestedRows::LogisticsIntersectionSimulationStateSize,
+            NestedRows::LogisticsLineSimulationStateSize,
+            NestedRows::LogisticsRequestSubsystemStateSize,
+            NestedRows::GenericMassGraphDataSize,
+            NestedRows::LogisticsPathSegmentDataSize,
+            NestedRows::LogisticsRequestDataSize,
+            NestedRows::LogisticsRequestRuntimeDataSize,
+            NestedRows::BuildingGraphDataSize,
+            NestedRows::LogisticsIntersectionItemSize,
+            NestedRows::BuildingStabilitySubsystemStateSize,
             SaveRows::MapMenuStateSize, SaveRows::AntennasUncovered,
             SaveRows::StoreStateSize, SaveRows::StoreItemInstances, SaveRows::StoreSlotedInstances,
             FragmentRows::AgentCurrentPath, FragmentRows::VerticalConnectorMoveSpeed, FragmentRows::ReplicationHelperEntity);
