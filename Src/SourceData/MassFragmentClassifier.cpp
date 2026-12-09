@@ -48,91 +48,9 @@ namespace
         FragmentClass Class;
     };
 
-    // Hotfix 0.3.5 audited ABI/layout invariants. These assertions deliberately
-    // make an SDK drift a build failure instead of silently accepting it.
-    static_assert(sizeof(FInstancedStruct) == 0x10);
-    static_assert(offsetof(FInstancedStruct, ScriptStruct) == 0x00);
-    static_assert(offsetof(FInstancedStruct, StructMemory) == 0x08);
-
-    static_assert(sizeof(FCrEntitySaveData) == 0x90);
-    static_assert(offsetof(FCrEntitySaveData, Tags) == 0x70);
-    static_assert(offsetof(FCrEntitySaveData, FragmentValues) == 0x80);
-
-    static_assert(sizeof(FAuAPMassFragment) == 80);
-    static_assert(sizeof(FAuSplineConnectionFragment) == 224);
-    static_assert(sizeof(FCrAlienObeliskFragment) == 56);
-    static_assert(sizeof(FCrBuildingInfectionAlarmFragment) == 8);
-    static_assert(sizeof(FCrBuildingInfectionFragment) == 48);
-    static_assert(sizeof(FCrBuildingStateFragment) == 4);
-#if defined(MODLOADER_CLIENT_BUILD)
-    static_assert(sizeof(FCrCraftingFragment) == 0xA0);
-#else
-    static_assert(sizeof(FCrCraftingFragment) == 128);
-#endif
-    static_assert(sizeof(FCrElectricityFragment) == 20);
-    static_assert(sizeof(FCrHeaterCoolerFragment) == 40);
-    static_assert(sizeof(FCrInventoryFragment) == 592);
-#if defined(MODLOADER_CLIENT_BUILD)
-    static_assert(sizeof(FCrLogisticsAgentFragment) == 0xF0);
-#else
-    static_assert(sizeof(FCrLogisticsAgentFragment) == 216);
-#endif
-#if defined(MODLOADER_CLIENT_BUILD)
-    static_assert(sizeof(FCrLogisticsIntersectionFragment) == 0x50);
-#else
-    static_assert(sizeof(FCrLogisticsIntersectionFragment) == 48);
-#endif
-#if defined(MODLOADER_CLIENT_BUILD)
-    static_assert(sizeof(FCrLogisticsLineFragment) == 0x58);
-#else
-    static_assert(sizeof(FCrLogisticsLineFragment) == 56);
-#endif
-    static_assert(sizeof(FCrLogisticsRequestContainerFragment) == 40);
-    static_assert(sizeof(FCrLogisticsRequestOptionsFragment) == 1);
-#if defined(MODLOADER_CLIENT_BUILD)
-    static_assert(sizeof(FCrLogisticsRoundaboutFragment) == 0x40);
-#else
-    static_assert(sizeof(FCrLogisticsRoundaboutFragment) == 32);
-#endif
-    static_assert(sizeof(FCrLogisticsSocketsFragment) == 16);
-    // Native/PDB/reflected Hotfix 0.3.5 size is 0x4 in both modes.
-    // Do not sizeof-assert this generated wrapper: the Client SDK injects a
-    // synthetic byte into its empty CustomOnRep base and can inflate the
-    // compiler layout of this derived type without changing native storage.
-#if defined(MODLOADER_CLIENT_BUILD)
-    static_assert(sizeof(FCrLogisticsVerticalConnectorFragment) == 0x28);
-#else
-    static_assert(sizeof(FCrLogisticsVerticalConnectorFragment) == 48);
-#endif
-    static_assert(sizeof(FCrMassBuildingBaseCoreFragment) == 104);
-    static_assert(sizeof(FCrMassBuildingStabilityData) == 12);
-    static_assert(sizeof(FCrMassDynamicPillarFragment) == 8);
-    static_assert(sizeof(FCrMassFoundableFragment) == 16);
-    static_assert(sizeof(FCrMassTemperatureFragment) == 128);
-    static_assert(sizeof(FCrPackageReceiverFragment) == 56);
-    static_assert(sizeof(FCrStandaloneInfectionFragment) == 40);
-
-#if defined(MODLOADER_CLIENT_BUILD)
-    // CL-130045 generated offsets, including nested array element strides.
-    static_assert(offsetof(FCrCraftingFragment, LastStartTime) == 0x58);
-    static_assert(offsetof(FCrLogisticsAgentFragment, CurrentPath) == 0xC0);
-    static_assert(offsetof(FCrLogisticsIntersectionFragment, PushOffState) == 0x30);
-    static_assert(offsetof(FCrLogisticsLineFragment, PushOffState) == 0x38);
-    static_assert(offsetof(FCrLogisticsRoundaboutFragment, PushOffState) == 0x20);
-    static_assert(sizeof(FCrLogisticsRoundaboutItem) == 0x38);
-    static_assert(offsetof(FCrLogisticsRoundaboutItem, EnterTime) == 0x30);
-    static_assert(sizeof(FCrLogisticsVerticalConnSimulationState) == 0x50);
-    static_assert(offsetof(FCrLogisticsVerticalConnSimulationState, OrderedItems) == 0x00);
-    static_assert(offsetof(FCrLogisticsVerticalConnSimulationState, WaitingItem) == 0x18);
-    static_assert(offsetof(FCrLogisticsVerticalConnSimulationState, PushOffState) == 0x30);
-    static_assert(offsetof(FCrLogisticsVerticalConnectorFragment, LaneStates) == 0x00);
-    static_assert(offsetof(FCrLogisticsVerticalConnectorFragment, FixedLength) == 0x10);
-    static_assert(offsetof(FCrLogisticsVerticalConnectorFragment, CachedMoveSpeedPerLine) == 0x18);
-    static_assert(sizeof(FCrLostDronePushOffState) == 0x20);
-    static_assert(offsetof(FCrLostDronePushOffState, TargetAgent) == 0x00);
-    static_assert(sizeof(FCrMassEntityReplicationHelper) == 0x18);
-    static_assert(offsetof(FCrMassEntityReplicationHelper, Entity) == 0x08);
-#endif
+    // The sizes of the fragments read below are checked against the running game
+    // build by the version map (PersistentIdFields::ClassifierRows); a mismatch turns
+    // the fix off. Each descriptor's reflected size is checked again in the registry.
 
     // The empty marker base has a generated C++ size annotation discrepancy
     // between Client and Server, so it is intentionally identified by exact

@@ -94,6 +94,41 @@ namespace PersistentIdFields
 #endif
     }
 
+    // The Mass fragments the classifier reads in place through the compiled SDK types.
+    // Each is held at its compiled size, so the running build must report the same.
+    namespace ClassifierRows
+    {
+        inline auto AuAPMassFragmentSize = SR_SIZE_CHECK(FAuAPMassFragment);
+        inline auto AuSplineConnectionFragmentSize = SR_SIZE_CHECK(FAuSplineConnectionFragment);
+        inline auto CrAlienObeliskFragmentSize = SR_SIZE_CHECK(FCrAlienObeliskFragment);
+        inline auto CrBuildingInfectionAlarmFragmentSize = SR_SIZE_CHECK(FCrBuildingInfectionAlarmFragment);
+        inline auto CrBuildingInfectionFragmentSize = SR_SIZE_CHECK(FCrBuildingInfectionFragment);
+        inline auto CrBuildingStateFragmentSize = SR_SIZE_CHECK(FCrBuildingStateFragment);
+        inline auto CrCraftingFragmentSize = SR_SIZE_CHECK(FCrCraftingFragment);
+        inline auto CrElectricityFragmentSize = SR_SIZE_CHECK(FCrElectricityFragment);
+        inline auto CrEntitySaveDataSize = SR_SIZE_CHECK(FCrEntitySaveData);
+        inline auto CrHeaterCoolerFragmentSize = SR_SIZE_CHECK(FCrHeaterCoolerFragment);
+        inline auto CrInventoryFragmentSize = SR_SIZE_CHECK(FCrInventoryFragment);
+        inline auto CrLogisticsAgentFragmentSize = SR_SIZE_CHECK(FCrLogisticsAgentFragment);
+        inline auto CrLogisticsIntersectionFragmentSize = SR_SIZE_CHECK(FCrLogisticsIntersectionFragment);
+        inline auto CrLogisticsLineFragmentSize = SR_SIZE_CHECK(FCrLogisticsLineFragment);
+        inline auto CrLogisticsRequestContainerFragmentSize = SR_SIZE_CHECK(FCrLogisticsRequestContainerFragment);
+        inline auto CrLogisticsRequestOptionsFragmentSize = SR_SIZE_CHECK(FCrLogisticsRequestOptionsFragment);
+        inline auto CrLogisticsRoundaboutFragmentSize = SR_SIZE_CHECK(FCrLogisticsRoundaboutFragment);
+        inline auto CrLogisticsSocketsFragmentSize = SR_SIZE_CHECK(FCrLogisticsSocketsFragment);
+        inline auto CrLogisticsVerticalConnectorFragmentSize = SR_SIZE_CHECK(FCrLogisticsVerticalConnectorFragment);
+        inline auto CrMassBuildingBaseCoreFragmentSize = SR_SIZE_CHECK(FCrMassBuildingBaseCoreFragment);
+        inline auto CrMassBuildingStabilityDataSize = SR_SIZE_CHECK(FCrMassBuildingStabilityData);
+        inline auto CrMassDynamicPillarFragmentSize = SR_SIZE_CHECK(FCrMassDynamicPillarFragment);
+        inline auto CrMassEntityReplicationHelperSize = SR_SIZE_CHECK(FCrMassEntityReplicationHelper);
+        inline auto CrMassFoundableFragmentSize = SR_SIZE_CHECK(FCrMassFoundableFragment);
+        inline auto CrMassSaveDataSize = SR_SIZE_CHECK(FCrMassSaveData);
+        inline auto CrMassTemperatureFragmentSize = SR_SIZE_CHECK(FCrMassTemperatureFragment);
+        inline auto CrPackageReceiverFragmentSize = SR_SIZE_CHECK(FCrPackageReceiverFragment);
+        inline auto CrStandaloneInfectionFragmentSize = SR_SIZE_CHECK(FCrStandaloneInfectionFragment);
+        inline auto InstancedStructSize = SR_SIZE_CHECK(FInstancedStruct);
+    }
+
     // The fix as one feature: the four native functions and every row above.
     inline PluginMap::Feature Fix{ "persistentidfix", "Persistent id reuse",
         KeysOf("UCrSaveSubsystem::GetSaveData", "UCrSaveSubsystem::OnPreLoadMap",
@@ -108,6 +143,35 @@ namespace PersistentIdFields
             SaveRows::PlayersBaseSize, SaveRows::AllPlayers,
             SaveRows::PlayerSize, SaveRows::PlayerFloorId, SaveRows::PlayerMapMenuState,
             SaveRows::PlayerGemsStore, SaveRows::PlayerItemsStore, SaveRows::PlayerDiscovered,
+            ClassifierRows::AuAPMassFragmentSize,
+            ClassifierRows::AuSplineConnectionFragmentSize,
+            ClassifierRows::CrAlienObeliskFragmentSize,
+            ClassifierRows::CrBuildingInfectionAlarmFragmentSize,
+            ClassifierRows::CrBuildingInfectionFragmentSize,
+            ClassifierRows::CrBuildingStateFragmentSize,
+            ClassifierRows::CrCraftingFragmentSize,
+            ClassifierRows::CrElectricityFragmentSize,
+            ClassifierRows::CrEntitySaveDataSize,
+            ClassifierRows::CrHeaterCoolerFragmentSize,
+            ClassifierRows::CrInventoryFragmentSize,
+            ClassifierRows::CrLogisticsAgentFragmentSize,
+            ClassifierRows::CrLogisticsIntersectionFragmentSize,
+            ClassifierRows::CrLogisticsLineFragmentSize,
+            ClassifierRows::CrLogisticsRequestContainerFragmentSize,
+            ClassifierRows::CrLogisticsRequestOptionsFragmentSize,
+            ClassifierRows::CrLogisticsRoundaboutFragmentSize,
+            ClassifierRows::CrLogisticsSocketsFragmentSize,
+            ClassifierRows::CrLogisticsVerticalConnectorFragmentSize,
+            ClassifierRows::CrMassBuildingBaseCoreFragmentSize,
+            ClassifierRows::CrMassBuildingStabilityDataSize,
+            ClassifierRows::CrMassDynamicPillarFragmentSize,
+            ClassifierRows::CrMassEntityReplicationHelperSize,
+            ClassifierRows::CrMassFoundableFragmentSize,
+            ClassifierRows::CrMassSaveDataSize,
+            ClassifierRows::CrMassTemperatureFragmentSize,
+            ClassifierRows::CrPackageReceiverFragmentSize,
+            ClassifierRows::CrStandaloneInfectionFragmentSize,
+            ClassifierRows::InstancedStructSize,
             SaveRows::MapMenuStateSize, SaveRows::AntennasUncovered,
             SaveRows::StoreStateSize, SaveRows::StoreItemInstances, SaveRows::StoreSlotedInstances
 #if defined(MODLOADER_CLIENT_BUILD)
@@ -133,6 +197,35 @@ namespace PersistentIdFields
             SaveRows::PlayersBaseSize, SaveRows::AllPlayers,
             SaveRows::PlayerSize, SaveRows::PlayerFloorId, SaveRows::PlayerMapMenuState,
             SaveRows::PlayerGemsStore, SaveRows::PlayerItemsStore, SaveRows::PlayerDiscovered,
+            ClassifierRows::AuAPMassFragmentSize,
+            ClassifierRows::AuSplineConnectionFragmentSize,
+            ClassifierRows::CrAlienObeliskFragmentSize,
+            ClassifierRows::CrBuildingInfectionAlarmFragmentSize,
+            ClassifierRows::CrBuildingInfectionFragmentSize,
+            ClassifierRows::CrBuildingStateFragmentSize,
+            ClassifierRows::CrCraftingFragmentSize,
+            ClassifierRows::CrElectricityFragmentSize,
+            ClassifierRows::CrEntitySaveDataSize,
+            ClassifierRows::CrHeaterCoolerFragmentSize,
+            ClassifierRows::CrInventoryFragmentSize,
+            ClassifierRows::CrLogisticsAgentFragmentSize,
+            ClassifierRows::CrLogisticsIntersectionFragmentSize,
+            ClassifierRows::CrLogisticsLineFragmentSize,
+            ClassifierRows::CrLogisticsRequestContainerFragmentSize,
+            ClassifierRows::CrLogisticsRequestOptionsFragmentSize,
+            ClassifierRows::CrLogisticsRoundaboutFragmentSize,
+            ClassifierRows::CrLogisticsSocketsFragmentSize,
+            ClassifierRows::CrLogisticsVerticalConnectorFragmentSize,
+            ClassifierRows::CrMassBuildingBaseCoreFragmentSize,
+            ClassifierRows::CrMassBuildingStabilityDataSize,
+            ClassifierRows::CrMassDynamicPillarFragmentSize,
+            ClassifierRows::CrMassEntityReplicationHelperSize,
+            ClassifierRows::CrMassFoundableFragmentSize,
+            ClassifierRows::CrMassSaveDataSize,
+            ClassifierRows::CrMassTemperatureFragmentSize,
+            ClassifierRows::CrPackageReceiverFragmentSize,
+            ClassifierRows::CrStandaloneInfectionFragmentSize,
+            ClassifierRows::InstancedStructSize,
             SaveRows::MapMenuStateSize, SaveRows::AntennasUncovered,
             SaveRows::StoreStateSize, SaveRows::StoreItemInstances, SaveRows::StoreSlotedInstances);
 #if defined(MODLOADER_CLIENT_BUILD)

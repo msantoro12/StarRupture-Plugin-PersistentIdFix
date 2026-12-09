@@ -12,6 +12,7 @@
 #ifdef MODLOADER_CLIENT_BUILD
 #include "UI/UI.h"
 #include "plugin_map.h"
+#include "persistentidfix_fields.h"
 #endif
 
 #include <algorithm>
@@ -306,7 +307,8 @@ static PluginInfo s_pluginInfo = {
     PLUGIN_NEEDS_INTERFACE,
     PERSISTENT_ID_FIX_TARGET,
     PLUGIN_GAME_BUILT_CL,
-    PluginLoadSetting(PluginReload::MENU) |
+    PLUGIN_MAP_MIGRATED |
+        PluginLoadSetting(PluginReload::MENU) |
         PluginUnloadSetting(PluginReload::MENU)
 };
 
@@ -774,7 +776,6 @@ extern "C"
     __declspec(dllexport)
         bool PluginInit(IPluginSelf* self)
     {
-#ifdef MODLOADER_CLIENT_BUILD
         if (!PluginSdkRuntime::Init(self ? self->hooks : nullptr))
         {
             if (self && self->logger && self->logger->Error)
@@ -784,7 +785,17 @@ extern "C"
             }
             return false;
         }
-#endif
+
+        // The version map is missing a row for this game build: the fix stays off.
+        if (!PersistentIdFields::Fix.On())
+        {
+            if (self && self->logger && self->logger->Warn)
+            {
+                self->logger->Warn(self,
+                    "PersistentIdFix: off, the version map has no complete entry for this game build");
+            }
+            return false;
+        }
 
         g_self = self;
 
