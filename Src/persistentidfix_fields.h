@@ -138,6 +138,33 @@ namespace PersistentIdFields
         inline auto InstancedStructSize = SR_SIZE_CHECK(FInstancedStruct);
     }
 
+    // Members of the Mass fragments the classifier reads. The ones it walks come out
+    // of the fragment through these rows; the rest (client only) are layout the
+    // fragment's size row stands for, held so a build that moved them turns the fix off.
+    namespace FragmentRows
+    {
+        inline auto AgentCurrentPath = PERSISTENTIDFIX_FIELD(FCrLogisticsAgentFragment, CurrentPath);
+        inline auto VerticalConnectorMoveSpeed = PERSISTENTIDFIX_FIELD(FCrLogisticsVerticalConnectorFragment, CachedMoveSpeedPerLine);
+        inline auto ReplicationHelperEntity = PERSISTENTIDFIX_FIELD(FCrMassEntityReplicationHelper, Entity);
+
+#if defined(MODLOADER_CLIENT_BUILD)
+        inline auto VerticalConnectorLaneStates = PERSISTENTIDFIX_FIELD(FCrLogisticsVerticalConnectorFragment, LaneStates);
+        inline auto VerticalConnectorFixedLength = PERSISTENTIDFIX_FIELD(FCrLogisticsVerticalConnectorFragment, FixedLength);
+        inline auto LaneStateSize = SR_SIZE_CHECK(FCrLogisticsVerticalConnSimulationState);
+        inline auto LaneStateOrderedItems = PERSISTENTIDFIX_FIELD(FCrLogisticsVerticalConnSimulationState, OrderedItems);
+        inline auto LaneStateWaitingItem = PERSISTENTIDFIX_FIELD(FCrLogisticsVerticalConnSimulationState, WaitingItem);
+        inline auto LaneStatePushOffState = PERSISTENTIDFIX_FIELD(FCrLogisticsVerticalConnSimulationState, PushOffState);
+        inline auto RoundaboutItemSize = SR_SIZE_CHECK(FCrLogisticsRoundaboutItem);
+        inline auto RoundaboutItemEnterTime = PERSISTENTIDFIX_FIELD(FCrLogisticsRoundaboutItem, EnterTime);
+        inline auto LostDronePushOffSize = SR_SIZE_CHECK(FCrLostDronePushOffState);
+        inline auto LostDroneTargetAgent = PERSISTENTIDFIX_FIELD(FCrLostDronePushOffState, TargetAgent);
+        inline auto CraftingLastStartTime = PERSISTENTIDFIX_FIELD(FCrCraftingFragment, LastStartTime);
+        inline auto IntersectionPushOffState = PERSISTENTIDFIX_FIELD(FCrLogisticsIntersectionFragment, PushOffState);
+        inline auto LinePushOffState = PERSISTENTIDFIX_FIELD(FCrLogisticsLineFragment, PushOffState);
+        inline auto RoundaboutPushOffState = PERSISTENTIDFIX_FIELD(FCrLogisticsRoundaboutFragment, PushOffState);
+#endif
+    }
+
     // The fix as one feature: the four native functions and every row above.
     inline PluginMap::Feature Fix{ "persistentidfix", "Persistent id reuse",
         KeysOf("UCrSaveSubsystem::GetSaveData", "UCrSaveSubsystem::OnPreLoadMap",
@@ -182,9 +209,15 @@ namespace PersistentIdFields
             ClassifierRows::CrStandaloneInfectionFragmentSize,
             ClassifierRows::InstancedStructSize,
             SaveRows::MapMenuStateSize, SaveRows::AntennasUncovered,
-            SaveRows::StoreStateSize, SaveRows::StoreItemInstances, SaveRows::StoreSlotedInstances
+            SaveRows::StoreStateSize, SaveRows::StoreItemInstances, SaveRows::StoreSlotedInstances,
+            FragmentRows::AgentCurrentPath, FragmentRows::VerticalConnectorMoveSpeed, FragmentRows::ReplicationHelperEntity
 #if defined(MODLOADER_CLIENT_BUILD)
-            , SaveRows::SenderConnectionsSize, SaveRows::SenderConnections, SaveRows::SenderReceiver,
+            , FragmentRows::VerticalConnectorLaneStates, FragmentRows::VerticalConnectorFixedLength,
+            FragmentRows::LaneStateSize, FragmentRows::LaneStateOrderedItems, FragmentRows::LaneStateWaitingItem,
+            FragmentRows::LaneStatePushOffState, FragmentRows::RoundaboutItemSize, FragmentRows::RoundaboutItemEnterTime,
+            FragmentRows::LostDronePushOffSize, FragmentRows::LostDroneTargetAgent, FragmentRows::CraftingLastStartTime,
+            FragmentRows::IntersectionPushOffState, FragmentRows::LinePushOffState, FragmentRows::RoundaboutPushOffState,
+            SaveRows::SenderConnectionsSize, SaveRows::SenderConnections, SaveRows::SenderReceiver,
             SaveRows::StorageSubsystemSize, SaveRows::StoragesData, SaveRows::StorageSize, SaveRows::StorageHandle,
             SaveRows::SiteAttackSize, SaveRows::AttackedBaseCore, SaveRows::InitialTarget, SaveRows::SpawnerEntity
 #endif
@@ -236,9 +269,15 @@ namespace PersistentIdFields
             ClassifierRows::CrStandaloneInfectionFragmentSize,
             ClassifierRows::InstancedStructSize,
             SaveRows::MapMenuStateSize, SaveRows::AntennasUncovered,
-            SaveRows::StoreStateSize, SaveRows::StoreItemInstances, SaveRows::StoreSlotedInstances);
+            SaveRows::StoreStateSize, SaveRows::StoreItemInstances, SaveRows::StoreSlotedInstances,
+            FragmentRows::AgentCurrentPath, FragmentRows::VerticalConnectorMoveSpeed, FragmentRows::ReplicationHelperEntity);
 #if defined(MODLOADER_CLIENT_BUILD)
         all = PluginMap::ResolveFields(scanner, self,
+            FragmentRows::VerticalConnectorLaneStates, FragmentRows::VerticalConnectorFixedLength,
+            FragmentRows::LaneStateSize, FragmentRows::LaneStateOrderedItems, FragmentRows::LaneStateWaitingItem,
+            FragmentRows::LaneStatePushOffState, FragmentRows::RoundaboutItemSize, FragmentRows::RoundaboutItemEnterTime,
+            FragmentRows::LostDronePushOffSize, FragmentRows::LostDroneTargetAgent, FragmentRows::CraftingLastStartTime,
+            FragmentRows::IntersectionPushOffState, FragmentRows::LinePushOffState, FragmentRows::RoundaboutPushOffState,
             SaveRows::SenderConnectionsSize, SaveRows::SenderConnections, SaveRows::SenderReceiver,
             SaveRows::StorageSubsystemSize, SaveRows::StoragesData, SaveRows::StorageSize, SaveRows::StorageHandle,
             SaveRows::SiteAttackSize, SaveRows::AttackedBaseCore, SaveRows::InitialTarget, SaveRows::SpawnerEntity) && all;

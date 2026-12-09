@@ -5,6 +5,7 @@
 
 #include "plugin_helpers.h"
 #include "IndependentSourceCollector.h"
+#include "persistentidfix_fields.h"
 #include "ReflectionDiagnostics.h"
 
 #include "SDK/Chimera_structs.hpp"
@@ -557,6 +558,13 @@ namespace
         }
     }
 
+    // A replication helper's persistent id, read at the row's offset.
+    std::uint32_t HelperId(const FCrMassEntityReplicationHelper& helper)
+    {
+        return PersistentIdFields::IdOf(
+            PersistentIdFields::Read(PersistentIdFields::FragmentRows::ReplicationHelperEntity, &helper));
+    }
+
     // CL-130045 native save callback (RVA 0x0763D090) exports instanced payloads
     // through UScriptStruct::ExportText with PortFlags=0. ShouldPort (0x0170B710)
     // excludes Transient fields unless 0x30000 overrides are enabled; nested lane
@@ -627,12 +635,12 @@ namespace
             }
 
             return CheckedEach(
-                f.CurrentPath,
+                PersistentIdFields::Read(PersistentIdFields::FragmentRows::AgentCurrentPath, &f),
                 [&](const FCrLogisticsPathSegmentData& value)
                 {
-                    return EmitNumeric(staged, value.Start.Entity.ID) &&
-                        EmitNumeric(staged, value.Connection.Entity.ID) &&
-                        EmitNumeric(staged, value.End.Entity.ID);
+                    return EmitNumeric(staged, HelperId(value.Start)) &&
+                        EmitNumeric(staged, HelperId(value.Connection)) &&
+                        EmitNumeric(staged, HelperId(value.End));
                 });
         }
 
@@ -645,14 +653,14 @@ namespace
                     f.State.Items,
                     [&](const FCrLogisticsIntersectionItem& value)
                     {
-                        return EmitNumeric(staged, value.Entity.Entity.ID) &&
-                            EmitNumeric(staged, value.TargetLine.Entity.ID);
+                        return EmitNumeric(staged, HelperId(value.Entity)) &&
+                            EmitNumeric(staged, HelperId(value.TargetLine));
                     }) ||
                 !CheckedEach(
                     f.State.WaitingItems,
                     [&](const FCrMassEntityReplicationHelper& value)
                     {
-                        return EmitNumeric(staged, value.Entity.ID);
+                        return EmitNumeric(staged, HelperId(value));
                     }))
             {
                 return false;
@@ -662,7 +670,7 @@ namespace
                 f.CachedMoveSpeedPerLine,
                 [&](const FCrLogisticsIntersectionMoveSpeedPerLine& value)
                 {
-                    return EmitNumeric(staged, value.Entity.Entity.ID);
+                    return EmitNumeric(staged, HelperId(value.Entity));
                 });
         }
 
@@ -675,7 +683,7 @@ namespace
                     f.State.OrderedItems,
                     [&](const FCrLogisticsLineItem& value)
                     {
-                        return EmitNumeric(staged, value.Entity.Entity.ID);
+                        return EmitNumeric(staged, HelperId(value.Entity));
                     }))
             {
                 return false;
@@ -685,7 +693,7 @@ namespace
                 f.State.WaitingItems,
                 [&](const FCrLogisticsLineWaitingItem& value)
                 {
-                    return EmitNumeric(staged, value.Entity.Entity.ID);
+                    return EmitNumeric(staged, HelperId(value.Entity));
                 });
         }
 
@@ -734,7 +742,7 @@ namespace
                 f.State.Items,
                 [&](const FCrLogisticsRoundaboutItem& value)
                 {
-                    return EmitNumeric(staged, value.Entity.Entity.ID);
+                    return EmitNumeric(staged, HelperId(value.Entity));
                 });
         }
 
@@ -759,15 +767,15 @@ namespace
                 *reinterpret_cast<const FCrLogisticsVerticalConnectorFragment*>(memory);
 
 #if defined(MODLOADER_CLIENT_BUILD)
-            if (!CheckedEach(f.LaneStates, [&](const FCrLogisticsVerticalConnSimulationState& lane)
+            if (!CheckedEach(PersistentIdFields::Read(PersistentIdFields::FragmentRows::VerticalConnectorLaneStates, &f), [&](const FCrLogisticsVerticalConnSimulationState& lane)
                 {
                     // WaitingItem is transient, but its helper contains a SaveGame PID.
                     // Collect conservatively; flags alone do not prove native omission.
-                    return EmitNumeric(staged, lane.WaitingItem.Entity.ID) &&
-                        CheckedEach(lane.OrderedItems, [&](const FCrLogisticsIntersectionItem& item)
+                    return EmitNumeric(staged, HelperId(lane.WaitingItem)) &&
+                        CheckedEach(PersistentIdFields::Read(PersistentIdFields::FragmentRows::LaneStateOrderedItems, &lane), [&](const FCrLogisticsIntersectionItem& item)
                         {
-                            return EmitNumeric(staged, item.Entity.Entity.ID) &&
-                                EmitNumeric(staged, item.TargetLine.Entity.ID);
+                            return EmitNumeric(staged, HelperId(item.Entity)) &&
+                                EmitNumeric(staged, HelperId(item.TargetLine));
                         });
                 }))
 #else
@@ -775,8 +783,8 @@ namespace
                     f.State.OrderedItems,
                     [&](const FCrLogisticsIntersectionItem& value)
                     {
-                        return EmitNumeric(staged, value.Entity.Entity.ID) &&
-                            EmitNumeric(staged, value.TargetLine.Entity.ID);
+                        return EmitNumeric(staged, HelperId(value.Entity)) &&
+                            EmitNumeric(staged, HelperId(value.TargetLine));
                     }))
 #endif
             {
@@ -784,10 +792,10 @@ namespace
             }
 
             return CheckedEach(
-                f.CachedMoveSpeedPerLine,
+                PersistentIdFields::Read(PersistentIdFields::FragmentRows::VerticalConnectorMoveSpeed, &f),
                 [&](const FCrLogisticsIntersectionMoveSpeedPerLine& value)
                 {
-                    return EmitNumeric(staged, value.Entity.Entity.ID);
+                    return EmitNumeric(staged, HelperId(value.Entity));
                 });
         }
 
