@@ -1,4 +1,5 @@
 #include "Native/Fingerprints.h"
+#include "persistentidfix_fields.h"
 
 
 
@@ -31,6 +32,9 @@ namespace PersistentIdFixFingerprints
         if (self == nullptr || scanner == nullptr)
             return false;
 
+        // Before any key is asked for, so a miss lands on the feature.
+        PluginMap::DeclareFeatures(scanner, self, PersistentIdFields::Fix);
+
         uintptr_t getOrAddIDForHandleAddress = 0;
         uintptr_t setIDHandlePairAddress = 0;
         uintptr_t getSaveDataAddress = 0;
@@ -43,9 +47,8 @@ namespace PersistentIdFixFingerprints
 
         PluginScanRequest req = PLUGIN_SCAN_REQUEST_INIT;
 
-        // Client map keys keep these signatures as the resolver's fallback.
-        // Server and legacy builds retain the plugin-scoped scanner names.
-#if defined(MODLOADER_CLIENT_BUILD) && !defined(MODLOADER_SERVER_BUILD)
+        // The loader's version map holds each function's address for every game
+        // build; the patterns below are only the fallback for a build it lacks.
         constexpr const char* getSaveDataHookName =
             "UCrSaveSubsystem::GetSaveData";
         constexpr const char* onPreLoadMapHookName =
@@ -54,20 +57,6 @@ namespace PersistentIdFixFingerprints
             "UCrMassPersistentIDSubsystem::SetIDHandlePair";
         constexpr const char* getOrAddIDForHandleHookName =
             "UCrMassPersistentIDSubsystem::GetOrAddIDForHandle";
-        constexpr uint32_t primaryFunctionFlags =
-            PLUGIN_SCAN_FLAG_MAP_KEY;
-#else
-        constexpr const char* getSaveDataHookName =
-            "PersistentIdFix::GetSaveData";
-        constexpr const char* onPreLoadMapHookName =
-            "PersistentIdFix::OnPreLoadMap";
-        constexpr const char* setIDHandlePairHookName =
-            "PersistentIdFix::SetIDHandlePair";
-        constexpr const char* getOrAddIDForHandleHookName =
-            "PersistentIdFix::GetOrAddIDForHandle";
-        constexpr uint32_t primaryFunctionFlags =
-            PLUGIN_SCAN_FLAG_NONE;
-#endif
 
         // UCrSaveSubsystem::GetSaveData:
         //
@@ -89,10 +78,8 @@ namespace PersistentIdFixFingerprints
         // describing the destination type, and an initialized destination.
         // PersistentIdFix observes successful native reads before the caller
         // resumes; Step 2 installs only the passive hook infrastructure.
-        req = PLUGIN_SCAN_REQUEST_INIT;
-        req.hookName =
-            getSaveDataHookName;
-        req.pattern =
+        getSaveDataAddress =
+            PluginMap::Function(scanner, self, getSaveDataHookName,
             "48 89 6C 24 10 "
             "48 89 74 24 18 "
             "57 "
@@ -103,68 +90,15 @@ namespace PersistentIdFixFingerprints
             "48 8D 79 30 "
             "49 8B E9 "
             "4D 8B F0 "
-            "48 8B F2";
-
-        req.kind =
-            PLUGIN_SCAN_FUNCTION_START;
-        req.flags =
-            primaryFunctionFlags;
-
-        getSaveDataAddress =
-            scanner->Resolve(self, &req);
+            "48 8B F2");
 
         if (getSaveDataAddress == 0)
             return false;
 
-        // UCrSaveSubsystem::OnPreLoadMap:
-        //
-        // Historical Hotfix 0.3.5 entry sequence, retained for Server
-        // and legacy builds. The compiler emits a redundant 0x40 REX prefix
-        // on push rbx, so include the complete two-byte instruction
-        // rather than matching from its second byte.
-        //
-        //   40 53                    push rbx
-        //   48 83 EC 20              sub rsp,20h
-        //   48 8B D9                 mov rbx,rcx
-        //   48 81 C1 78 01 00 00     add rcx,178h
-        //   E8 ?? ?? ?? ??           call OnPreSaveLoaded broadcast helper
-        //   48 8B 93 10 01 00 00     mov rdx,[rbx+110h]
-        //   48 85 D2                 test rdx,rdx
-        //   74 0C                    je cleanup-complete
-        //
-        // +0x178 is UCrSaveSubsystem::OnPreSaveLoaded and +0x110 is
-        // the pending load-map handle. The fixed structural bytes
-        // through the +0x110 read/test distinguish this function from
-        // the unrelated prologue collision observed in the Client.
-        req = PLUGIN_SCAN_REQUEST_INIT;
-        req.hookName =
-            onPreLoadMapHookName;
-#if defined(MODLOADER_CLIENT_BUILD) && !defined(MODLOADER_SERVER_BUILD)
-        // CL-130045 PDB-verified entry: end the loading screen, broadcast
-        // OnPreSaveLoaded at +0x198, then remove PreLoadMapHandle at +0x118.
-        req.pattern =
-            "40 53 48 83 EC 20 33 D2 48 8B D9 E8 ?? ?? ?? ?? "
-            "48 8D 8B 98 01 00 00 E8 ?? ?? ?? ?? "
-            "48 8B 93 18 01 00 00 48 85 D2 74 ??";
-#else
-        req.pattern =
-            "40 53 "
-            "48 83 EC 20 "
-            "48 8B D9 "
-            "48 81 C1 78 01 00 00 "
-            "E8 ?? ?? ?? ?? "
-            "48 8B 93 10 01 00 00 "
-            "48 85 D2 "
-            "74 0C";
-#endif
-
-        req.kind =
-            PLUGIN_SCAN_FUNCTION_START;
-        req.flags =
-            primaryFunctionFlags;
-
+        // UCrSaveSubsystem::OnPreLoadMap: the loader's version map has a row for
+        // every supported build, so this plugin carries no pattern of its own.
         onPreLoadMapAddress =
-            scanner->Resolve(self, &req);
+            PluginMap::Function(scanner, self, onPreLoadMapHookName, nullptr);
 
         if (onPreLoadMapAddress == 0)
             return false;
@@ -199,24 +133,14 @@ namespace PersistentIdFixFingerprints
         //
         // A successful result must resolve to the function start.
 
-        req = PLUGIN_SCAN_REQUEST_INIT;
-        req.hookName =
-            setIDHandlePairHookName;
-        req.pattern =
+        setIDHandlePairAddress =
+            PluginMap::Function(scanner, self, setIDHandlePairHookName,
             "4C 89 44 24 18 "
             "48 89 54 24 10 "
             "53 "
             "41 54 "
             "41 57 "
-            "48 81 EC 80 00 00 00";
-
-        req.kind =
-            PLUGIN_SCAN_FUNCTION_START;
-        req.flags =
-            primaryFunctionFlags;
-
-        setIDHandlePairAddress =
-            scanner->Resolve(self, &req);
+            "48 81 EC 80 00 00 00");
 
         if (setIDHandlePairAddress == 0)
             return false;
@@ -269,10 +193,8 @@ namespace PersistentIdFixFingerprints
         //
         // A successful result must resolve to the function start.
 
-        req = PLUGIN_SCAN_REQUEST_INIT;
-        req.hookName =
-            getOrAddIDForHandleHookName;
-        req.pattern =
+        getOrAddIDForHandleAddress =
+            PluginMap::Function(scanner, self, getOrAddIDForHandleHookName,
             "48 89 5C 24 10 "
             "4C 89 44 24 18 "
             "57 "
@@ -281,15 +203,7 @@ namespace PersistentIdFixFingerprints
             "48 8D 99 80 00 00 00 "
             "4D 8B D0 "
             "45 8B C8 "
-            "49 C1 EA 20";
-
-        req.kind =
-            PLUGIN_SCAN_FUNCTION_START;
-        req.flags =
-            primaryFunctionFlags;
-
-        getOrAddIDForHandleAddress =
-            scanner->Resolve(self, &req);
+            "49 C1 EA 20");
 
         if (getOrAddIDForHandleAddress == 0)
             return false;
@@ -494,6 +408,11 @@ namespace PersistentIdFixFingerprints
 
             return false;
         }
+
+        // Last, once the functions are known: the member and size rows. A miss
+        // turns the feature off and leaves every address zero.
+        if (!PersistentIdFields::Resolve(self, scanner))
+            return false;
 
         addresses.getOrAddIDForHandle = getOrAddIDForHandleAddress;
         addresses.setIDHandlePair = setIDHandlePairAddress;

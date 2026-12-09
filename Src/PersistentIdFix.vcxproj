@@ -129,6 +129,7 @@
     <ClInclude Include="SourceData\SourceMemory.h" />
     <ClInclude Include="PersistentId\PersistentIdReuse.h" />
     <ClInclude Include="plugin.h" />
+    <ClInclude Include="persistentidfix_fields.h" />
     <ClInclude Include="plugin_helpers.h" />
   </ItemGroup>
   <ItemGroup>
